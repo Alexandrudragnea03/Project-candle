@@ -149,7 +149,7 @@ struct Candle {
 };
 
 int main(){
-    sf::RenderWindow window(sf::VideoMode({960u, 680u}), "Project Candle - v0.4");
+    sf::RenderWindow window(sf::VideoMode({960u, 680u}), "Project Candle - v0.5");
 
     sf::Clock clock;
     /*

@@ -165,7 +165,7 @@ int main(){
 
     while (window.isOpen()) {
         float deltaTime = clock.restart().asSeconds();
-        if (deltaTime > 0.05f){
+        if (deltaTime > 0.05f){ //per evitare che la candela si teletrasporti se si sposta la finestra di gioco
             deltaTime = 0.05f;
         }
         while (const std::optional<sf::Event> event = window.pollEvent()) {

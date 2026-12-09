@@ -20,7 +20,7 @@ struct Block {
     }
 };
 
-const float TileSize = 40.f;
+const float tilesize = 40.f;
 
 std::vector<std::string> maploader(const std::string& filename) {
     std::vector<std::string> leveldata;
@@ -180,7 +180,7 @@ int main(){
     */
     Candle player(sf::Vector2f(200.f, 3850.f), sf::Vector2f(20.f, 50.f));
 
-    Map gameMap(maploader("resources/level1.txt"), TileSize);
+    Map gameMap(maploader("resources/level1.txt"), tilesize);
 
     window.setFramerateLimit(60);
 

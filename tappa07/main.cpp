@@ -95,7 +95,7 @@ struct Candle {
         update_attributes();
     }
 
-    float get_t() { //t e' un valore che determina la percentuale di scioglimento della candela, da 0 a 1, dove 0 vuol dire che e' intera e 1 che si e' completamente sciolta
+    float get_t() { //t e' un valore che determina la percentuale di scioglimento della candela, da 0 a 1, dove 1 vuol dire che e' intera e 0 che si e' completamente sciolta
         if (max_Height <= min_Height) {
             return 0.f;
         }
@@ -184,6 +184,19 @@ struct Candle {
     }
 };
 
+struct Wax {
+    sf::Vector2f position;
+    sf::Vector2f size;
+    bool collected = false;
+    Wax(sf::Vector2f pos, sf::Vector2f sz) : position(pos), size(sz) {}
+    void draw(sf::RenderWindow& window) {
+        if (collected) return;
+        sf::RectangleShape shape(size);
+        shape.setPosition(position);
+        shape.setFillColor(sf::Color(255, 240, 170));
+        window.draw(shape);
+    }
+}
 void updatecamera(sf::View& camera, sf::Vector2f player, float MapWidth, float MapHeight) {
     float minx = camera.getSize().x / 2.f;
     float maxx = MapWidth - minx;

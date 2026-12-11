@@ -184,19 +184,6 @@ struct Candle {
     }
 };
 
-struct Wax {
-    sf::Vector2f position;
-    sf::Vector2f size;
-    bool collected = false;
-    Wax(sf::Vector2f pos, sf::Vector2f sz) : position(pos), size(sz) {}
-    void draw(sf::RenderWindow& window) {
-        if (collected) return;
-        sf::RectangleShape shape(size);
-        shape.setPosition(position);
-        shape.setFillColor(sf::Color(255, 240, 170));
-        window.draw(shape);
-    }
-}
 void updatecamera(sf::View& camera, sf::Vector2f player, float MapWidth, float MapHeight) {
     float minx = camera.getSize().x / 2.f;
     float maxx = MapWidth - minx;

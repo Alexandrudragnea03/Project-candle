@@ -192,7 +192,7 @@ struct Candle {
                 } else if (Velocity.x < 0.f) {
                     position.x = block.position.x + block.size.x;
                 }
-                Velocity.x = 0.f;p
+                Velocity.x = 0.f;
             }
         }
         
@@ -211,6 +211,7 @@ struct Candle {
                 }
             }
         }
+
         for (auto& wax : Waxes) {
             if (!wax.collected && CheckCollision(position, size, wax.position, wax.size)) {
                 wax.collected = true;

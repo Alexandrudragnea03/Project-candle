@@ -5,23 +5,16 @@
 #include <fstream>
 #include <algorithm>
 
-//struct che crea e disegna i blocchi della mappa, ciascuno con propria pos e size
-struct Block {
-    sf::Vector2f position;
-    sf::Vector2f size;
-    Block(sf::Vector2f pos, sf::Vector2f sz) : position(pos), size(sz) {}
-    void draw(sf::RenderWindow& window) {
-        sf::RectangleShape shape(size);
-        shape.setPosition(position);
-        shape.setFillColor(sf::Color(100, 100, 100));
-        shape.setOutlineThickness(1.f);
-        shape.setOutlineColor(sf::Color(60, 60, 60));
-
-        window.draw(shape);
-    }
-};
-
 const float tilesize = 40.f;
+
+//spostata fuori da Candle per poterla riutilizzare anche con altri oggetti senza ripeterla
+bool CheckCollision(sf::Vector2f posA, sf::Vector2f sizeA, sf::Vector2f posB, sf::Vector2f sizeB) {
+    if ((posA.x + sizeA.x > posB.x) && (posA.x < posB.x + sizeB.x)
+        && (posA.y + sizeA.y > posB.y) && (posA.y < posB.y + sizeB.y))
+        return true;
+    else
+        return false;
+}
 
 //funzione per estrarre il .txt e trasformarlo in un vettore di stringhe
 std::vector<std::string> maploader(const std::string& filename) {
@@ -39,9 +32,42 @@ std::vector<std::string> maploader(const std::string& filename) {
     return leveldata;
 };
 
+//struct che crea e disegna i blocchi della mappa, ciascuno con propria pos e size
+struct Block {
+    sf::Vector2f position;
+    sf::Vector2f size;
+    Block(sf::Vector2f pos, sf::Vector2f sz) : position(pos), size(sz) {}
+    void draw(sf::RenderWindow& window) {
+        sf::RectangleShape shape(size);
+        shape.setPosition(position);
+        shape.setFillColor(sf::Color(100, 100, 100));
+        shape.setOutlineThickness(1.f);
+        shape.setOutlineColor(sf::Color(60, 60, 60));
+
+        window.draw(shape);
+    }
+};
+
+//Struct che aggiunge la cera per ricaricare la candela
+struct Wax {
+    sf::Vector2f position;
+    sf::Vector2f size;
+    bool collected = false;
+    Wax(sf::Vector2f pos, sf::Vector2f sz) : position(pos), size(sz) {}
+
+    void draw(sf::RenderWindow& window) {
+        if (collected) return;
+        sf::RectangleShape shape(size);
+        shape.setPosition(position);
+        shape.setFillColor(sf::Color(255, 240, 170));
+        window.draw(shape);
+    }
+};
+
 //struct che crea la mappa di gioco, dato un .txt
 struct Map {
-    std::vector<Block> blocks;
+    std::vector<Block> blocks; 
+    std::vector<Wax> Waxes;
     float MapWidth = 0.f;
     float MapHeight = 0.f;
 
@@ -57,18 +83,26 @@ struct Map {
                     sf::Vector2f BlockSize(TileSize, TileSize);
                     blocks.push_back(Block(BlockPos, BlockSize));
                 }
+                else if (data[y][x] == 'W') {
+                    float WaxSize = 20.f;
+                    float offset = (TileSize - WaxSize) / 2.f;
+                    sf::Vector2f WaxPos(x * TileSize + offset, y * TileSize + offset);
+                    Waxes.push_back(Wax(WaxPos, sf::Vector2f(WaxSize, WaxSize)));
+                }
             }
         }
     }
     void draw(sf::RenderWindow& window, const sf::View& camera) {
-        float viewLeft = camera.getCenter().x - camera.getSize().x / 2.f;
-        float viewRight = camera.getCenter().x + camera.getSize().x / 2;
-        float viewTop = camera.getCenter().y - camera.getSize().y / 2.f;
-        float viewBottom = camera.getCenter().y + camera.getSize().y / 2.f;
+        sf::Vector2f viewSize = camera.getSize();
+        sf::Vector2f viewCenter = camera.getCenter() - viewSize / 2.f;
         for (auto& block : blocks) {
-            if (block.position.x + block.size.x >= viewLeft && block.position.x <= viewRight &&
-                block.position.y + block.size.y >= viewTop && block.position.y <= viewBottom) {
+            if (CheckCollision(block.position, block.size, viewCenter, viewSize)) {
                 block.draw(window);
+            }
+        }
+        for (auto& wax : Waxes) {
+            if (CheckCollision(wax.position, wax.size, viewCenter, viewSize)) {
+                wax.draw(window);
             }
         }
     }
@@ -114,6 +148,14 @@ struct Candle {
         jumpforce = base_jumpforce + lightness * bonus_jumpforce;
     } 
 
+    void add_wax(float amount) {
+        float newHeight = std::min(size.y + amount, max_Height);
+        float growth = newHeight - size.y;
+        size.y = newHeight;
+        position.y -= growth;
+        update_attributes();
+    }
+
     void Input(){
         Velocity.x = 0.f;
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) && grounded) {
@@ -133,7 +175,7 @@ struct Candle {
         }
     }
 
-    void Update(float deltaTime, const std::vector<Block>& blocks) {
+    void Update(float deltaTime, const std::vector<Block>& blocks, std::vector<Wax>& Waxes) {
         position.x += Velocity.x * deltaTime;
         if (size.y > min_Height) {
             size.y -= melting_rate * deltaTime;
@@ -144,13 +186,13 @@ struct Candle {
         update_attributes();
 
         for (const auto& block : blocks) {
-            if (CheckCollision(block)) {
+            if (CheckCollision(position, size, block.position, block.size)) {
                 if (Velocity.x > 0.f) {
                     position.x = block.position.x - size.x;
                 } else if (Velocity.x < 0.f) {
                     position.x = block.position.x + block.size.x;
                 }
-                Velocity.x = 0.f;
+                Velocity.x = 0.f;p
             }
         }
         
@@ -158,7 +200,7 @@ struct Candle {
         position.y += Velocity.y * deltaTime;
         grounded = false;
         for (const auto& block : blocks) {
-            if (CheckCollision(block)) {
+            if (CheckCollision(position, size, block.position, block.size)) {
                 if (Velocity.y > 0.f) {
                     position.y = block.position.y - size.y;
                     grounded = true;
@@ -167,6 +209,12 @@ struct Candle {
                     position.y = block.position.y + block.size.y;
                     Velocity.y = 0.f;
                 }
+            }
+        }
+        for (auto& wax : Waxes) {
+            if (!wax.collected && CheckCollision(position, size, wax.position, wax.size)) {
+                wax.collected = true;
+                add_wax(15.f);
             }
         }
     }
@@ -178,30 +226,7 @@ struct Candle {
         candleShape.setFillColor(candleColor);
         window.draw(candleShape);
     }
-
-    bool CheckCollision(const Block& block) {
-        if ((position.x + size.x > block.position.x) && (position.x < block.position.x + block.size.x)
-            && (position.y + size.y > block.position.y) && (position.y < block.position.y + block.size.y))
-            return true;
-        else
-            return false;
-    }
 };
-
-//Struct che aggiunge la cera per ricaricare la candela
-struct Wax {
-    sf::Vector2f position;
-    sf::Vector2f size;
-    bool collected = false;
-    Wax(sf::Vector2f pos, sf::Vector2f sz) : position(pos), size(sz) {}
-    void draw(sf::RenderWindow& window) {
-        if (collected) return;
-        sf::RectangleShape shape(size);
-        shape.setPosition(position);
-        shape.setFillColor(sf::Color(255, 240, 170));
-        window.draw(shape);
-    }
-}
 
 //aggiorna la camera in base alla posizione del giocatore, senza farla uscire dai limiti della mappa
 void updatecamera(sf::View& camera, sf::Vector2f player, float MapWidth, float MapHeight) {
@@ -215,7 +240,7 @@ void updatecamera(sf::View& camera, sf::Vector2f player, float MapWidth, float M
 }
 
 int main(){
-    sf::RenderWindow window(sf::VideoMode({960u, 680u}), "Project Candle - v0.7");
+    sf::RenderWindow window(sf::VideoMode({960u, 680u}), "Project Candle - v0.8");
     sf::View camera(sf::FloatRect(sf::Vector2f(0.f, 0.f), sf::Vector2f(960.f, 680.f)));
     sf::Clock clock;
     /*
@@ -240,7 +265,7 @@ int main(){
         }
 
         player.Input();
-        player.Update(deltaTime, gameMap.blocks);
+        player.Update(deltaTime, gameMap.blocks, gameMap.Waxes);
         updatecamera(camera, player.position, gameMap.MapWidth, gameMap.MapHeight);
         window.setView(camera);
         window.clear(sf::Color(30, 30, 30));
